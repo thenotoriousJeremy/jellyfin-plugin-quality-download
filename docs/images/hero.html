@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Source of docs/images/hero.png. Render: chrome --headless --hide-scrollbars --window-size=2560,1280 --screenshot=hero.png hero.html
+     Everything shown is made up (no real titles or artwork). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2560px; height: 1280px; overflow: hidden; }
+  body { background: radial-gradient(1200px 900px at 72% 40%, #1d2340 0%, #11152a 45%, #0b0e1d 100%); font-family: 'Noto Sans', sans-serif; color: #fff; position: relative; }
+  .mi { font-family: 'Material Icons'; font-style: normal; font-weight: normal; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; }
+
+  .pitch { position: absolute; left: 150px; top: 380px; width: 960px; font-family: 'Outfit', sans-serif; }
+  .brand { display: flex; align-items: center; gap: 34px; }
+  .kebab { font-size: 46px; vertical-align: -8px; color: #fff; }
+  .brand img { width: 128px; height: 128px; border-radius: 30px; box-shadow: 0 10px 40px rgba(124, 92, 220, .35); }
+  .brand h1 { font-size: 84px; white-space: nowrap; font-weight: 700; letter-spacing: -1px; }
+  .pitch p.lead { font-size: 46px; line-height: 1.32; color: #dfe3f0; margin-top: 64px; font-weight: 400; }
+  .pitch p.small { font-size: 32px; line-height: 1.55; color: #9aa3bd; margin-top: 44px; }
+  .pitch p.small b { color: #dfe3f0; font-weight: 600; }
+
+  .phone { position: absolute; width: 560px; height: 1150px; border-radius: 86px; background: #2a2f3d; padding: 16px;
+           box-shadow: 0 0 0 3px #3b4152 inset, 0 40px 90px rgba(0,0,0,.55); }
+  .phone .screen { width: 100%; height: 100%; border-radius: 72px; overflow: hidden; background: #101010; position: relative; }
+  .status { height: 92px; display: flex; align-items: center; justify-content: space-between; padding: 22px 56px 0 64px; font-family: 'Outfit'; font-weight: 600; font-size: 30px; position: relative; z-index: 3; }
+  .island { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: 170px; height: 50px; border-radius: 26px; background: #000; z-index: 4; }
+  .status .icons { display: flex; gap: 10px; align-items: center; }
+  .status .icons .mi { font-size: 30px; }
+  .back { left: 1170px; top: 120px; transform: scale(.86); transform-origin: top left; }
+  .front { left: 1640px; top: 64px; z-index: 5; }
+  .right { left: 2110px; top: 120px; transform: scale(.86); transform-origin: top left; }
+
+  /* Jellyfin-like item page */
+  .appbar { position: absolute; top: 92px; left: 0; right: 0; height: 84px; display: flex; align-items: center; padding: 0 30px; gap: 26px; z-index: 3; }
+  .appbar .mi { font-size: 40px; color: #eee; }
+  .appbar .sp { flex: 1; }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #00a4dc; display: grid; place-items: center; }
+  .avatar .mi { font-size: 34px; color: #fff; }
+  .backdrop { position: absolute; top: 0; left: 0; right: 0; height: 520px;
+    background: radial-gradient(160px 160px at 72% 30%, rgba(255,214,140,.9), rgba(255,170,90,.35) 45%, transparent 70%),
+                linear-gradient(180deg, #2b4a78 0%, #c46a4f 52%, #3a2a3f 78%, #101010 100%); }
+  .backdrop::after { content: ''; position: absolute; left: 0; right: 0; bottom: 110px; height: 120px;
+    background: repeating-linear-gradient(90deg, #1b1520 0 30px, #261c2b 30px 46px, #1b1520 46px 70px); clip-path: polygon(0 60%, 8% 40%, 14% 55%, 22% 20%, 30% 50%, 40% 30%, 52% 55%, 62% 15%, 70% 45%, 80% 35%, 90% 55%, 100% 40%, 100% 100%, 0 100%); }
+  .content { position: absolute; top: 450px; left: 0; right: 0; padding: 0 34px; }
+  .titlerow { display: flex; gap: 26px; align-items: flex-end; }
+  .poster { width: 170px; height: 255px; border-radius: 10px; flex: none; box-shadow: 0 10px 30px rgba(0,0,0,.6);
+    background: radial-gradient(60px 60px at 65% 32%, #ffd98c, rgba(255,180,90,.2) 70%, transparent 75%), linear-gradient(180deg, #24406b, #b8634b 70%, #2a1f2e); position: relative; overflow: hidden; }
+  .poster span { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-family: 'Outfit'; font-weight: 700; font-size: 22px; letter-spacing: 3px; color: #fff4e0; }
+  .titles h2 { font-size: 44px; font-weight: 600; }
+  .titles .meta { color: #bbb; font-size: 24px; margin-top: 8px; }
+  .titles .meta .star { color: #f2b01e; }
+  .buttons { display: flex; justify-content: space-around; margin: 34px 30px 26px; }
+  .buttons .mi { font-size: 46px; color: #ddd; }
+  .buttons .red { color: #ff5b5b; }
+  .info { font-size: 23px; line-height: 1.95; }
+  .info div { display: flex; gap: 22px; }
+  .info b { color: #9a9a9a; width: 130px; font-weight: 500; flex: none; }
+  .overview { margin-top: 22px; font-size: 24px; line-height: 1.5; color: #d6d6d6; }
+
+  /* Jellyfin-like action sheet */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 6; }
+  .sheet { position: absolute; z-index: 7; left: 130px; top: 360px; width: 330px; background: #202020; border-radius: 10px; padding: 10px 0; box-shadow: 0 0 30px rgba(0,0,0,.7); }
+  .row { display: flex; align-items: center; gap: 26px; padding: 18px 28px; font-size: 27px; }
+  .row .mi { font-size: 34px; color: #ddd; width: 34px; }
+  .row small { display: block; font-size: 20px; color: #9b9b9b; margin-top: 3px; }
+  .row.hl { background: #2e2e2e; }
+  .row .ready { color: #5fd38a; }
+
+  /* toast */
+  .toast { position: absolute; z-index: 7; left: 28px; right: 28px; bottom: 60px; background: #2b2b2b; border-radius: 14px; padding: 24px 26px; display: flex; gap: 20px; align-items: center; font-size: 23px; line-height: 1.4; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  .toast b { color: #00a4dc; font-weight: 600; letter-spacing: .5px; }
+
+  /* Downloads page */
+  .dlhead { position: absolute; top: 92px; left: 0; right: 0; height: 90px; display: flex; align-items: center; gap: 22px; padding: 0 34px; border-bottom: 1px solid #2f2f2f; font-family: 'Noto Sans'; font-weight: 600; font-size: 32px; }
+  .dlhead .mi { font-size: 38px; color: #9a9a9a; }
+  .dlbody { position: absolute; top: 200px; left: 0; right: 0; padding: 0 28px; }
+  .card { background: #1c1c1c; border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .item { display: flex; gap: 22px; }
+  .item .poster { width: 110px; height: 165px; box-shadow: none; }
+  .item .poster span { font-size: 14px; bottom: 10px; letter-spacing: 2px; }
+  .item h3 { font-size: 28px; font-weight: 600; }
+  .muted { color: #9a9a9a; font-size: 21px; margin-top: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .chip { padding: 10px 16px; border-radius: 10px; background: #242424; border: 1px solid #2f2f2f; font-size: 22px; line-height: 1.2; }
+  .chip small { display: block; font-size: 17px; color: #9a9a9a; }
+  .chip.p { background: #00a4dc; border-color: #00a4dc; }
+  .chip.p small { color: #e6f6fc; }
+  .label { font-size: 19px; font-weight: 600; color: #9a9a9a; letter-spacing: 1.5px; margin: 30px 4px 14px; }
+  .job .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .job h4 { font-size: 24px; font-weight: 600; }
+  .bar { height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin: 18px 0 10px; }
+  .bar i { display: block; height: 100%; background: #00a4dc; }
+  .btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #2f2f2f; background: #242424; font-size: 21px; white-space: nowrap; }
+  .btn.p { background: #00a4dc; border-color: #00a4dc; }
+</style>
+</head>
+<body>
+  <div class="pitch">
+    <div class="brand"><img src="../../images/logo.svg" alt=""><h1>Quality Download</h1></div>
+    <p class="lead">Download from Jellyfin at the size you want. Pick 1080p, 720p or 480p right from the <span class="mi kebab">more_vert</span> menu.</p>
+    <p class="small"><b>Converted by Jellyfin</b> with your hardware acceleration and HDR tone mapping, <b>subtitles inside the file</b> in your language, and a copy that's <b>never bigger than the original</b>.</p>
+  </div>
+
+  <!-- Left: Downloads page -->
+  <div class="phone back"><div class="screen">
+    <div class="island"></div>
+    <div class="status"><span>9:41</span><span class="icons"><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div>
+    <div class="dlhead"><span class="mi">arrow_back</span>Downloads</div>
+    <div class="dlbody">
+      <div class="card"><div class="item">
+        <div class="poster"><span>HARBOR LIGHTS</span></div>
+        <div><h3>Harbor Lights (2021)</h3><div class="muted">original 3840×2160</div>
+          <div class="chips">
+            <div class="chip">Original<small>38.6 GB</small></div>
+            <div class="chip p">1080p<small>about 5.4 GB</small></div>
+            <div class="chip p">720p<small>converting…</small></div>
+            <div class="chip p">480p<small>about 1.1 GB</small></div>
+          </div></div>
+      </div></div>
+      <div class="label">YOUR DOWNLOADS</div>
+      <div class="card job"><div class="top"><div><h4>Harbor Lights (2021)</h4><div class="muted">720p</div></div><span class="btn">Cancel</span></div>
+        <div class="bar"><i style="width:62%"></i></div><div class="muted">Converting · 62% · about 14 min left</div></div>
+      <div class="card job"><div class="top"><div><h4>The Long Field (2019)</h4><div class="muted">720p</div></div><span class="btn p">Download</span></div>
+        <div class="muted" style="margin-top:14px">2.4 GB · kept 46 more hours</div></div>
+      <div class="card job"><div class="top"><div><h4>Night Shift S02E05 - Lanterns</h4><div class="muted">480p</div></div><span class="btn p">Download</span></div>
+        <div class="muted" style="margin-top:14px">412 MB · kept 31 more hours</div></div>
+    </div>
+  </div></div>
+
+  <!-- Front: item page with the size list in the ⋮ menu -->
+  <div class="phone front"><div class="screen">
+    <div class="island"></div>
+    <div class="backdrop"></div>
+    <div class="status"><span>9:41</span><span class="icons"><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div>
+    <div class="appbar"><span class="mi">menu</span><span class="sp"></span><span class="mi">cast</span><span class="mi">search</span><span class="avatar"><span class="mi">person</span></span></div>
+    <div class="content">
+      <div class="titlerow"><div class="poster"><span>HARBOR LIGHTS</span></div>
+        <div class="titles"><h2>Harbor Lights</h2><div class="meta">2021 · 2h 4m · <span class="star">★</span> 7.8</div></div></div>
+      <div class="buttons"><span class="mi">play_arrow</span><span class="mi">check</span><span class="mi">favorite_border</span><span class="mi">more_vert</span></div>
+      <div class="info">
+        <div><b>Video</b>2160p HEVC HDR10</div>
+        <div><b>Audio</b>English · TrueHD 7.1</div>
+        <div><b>Subtitles</b>English · SRT</div>
+      </div>
+      <p class="overview">A night ferry captain and a lighthouse keeper race a winter storm to bring a stranded crew home.</p>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="row"><span class="mi">arrow_back</span>Download</div>
+      <div class="row"><span class="mi">get_app</span><div>Original<small>38.6 GB</small></div></div>
+      <div class="row"><span class="mi">get_app</span><div>1080p<small>about 5.4 GB</small></div></div>
+      <div class="row hl"><span class="mi ready">download_done</span><div>720p<small>ready · 2.6 GB</small></div></div>
+      <div class="row"><span class="mi">get_app</span><div>480p<small>about 1.1 GB</small></div></div>
+    </div>
+  </div></div>
+
+  <!-- Right: item page with the "converting" notice -->
+  <div class="phone right"><div class="screen">
+    <div class="island"></div>
+    <div class="backdrop" style="filter:hue-rotate(160deg) saturate(.8)"></div>
+    <div class="status"><span>9:41</span><span class="icons"><span class="mi">signal_cellular_alt</span><span class="mi">wifi</span><span class="mi">battery_full</span></span></div>
+    <div class="appbar"><span class="mi">menu</span><span class="sp"></span><span class="mi">cast</span><span class="mi">search</span><span class="avatar"><span class="mi">person</span></span></div>
+    <div class="content">
+      <div class="titlerow"><div class="poster" style="filter:hue-rotate(160deg) saturate(.8)"><span>THE LONG FIELD</span></div>
+        <div class="titles"><h2>The Long Field</h2><div class="meta">2019 · 1h 52m · <span class="star">★</span> 8.1</div></div></div>
+      <div class="buttons"><span class="mi">play_arrow</span><span class="mi red">check</span><span class="mi">favorite_border</span><span class="mi">more_vert</span></div>
+      <div class="info">
+        <div><b>Video</b>1080p H264 SDR</div>
+        <div><b>Audio</b>English · DTS 5.1</div>
+        <div><b>Subtitles</b>English · SDH</div>
+      </div>
+      <p class="overview">Two brothers inherit a failing farm and one last harvest to save it.</p>
+    </div>
+    <div class="toast" style="left:120px;right:22px;flex-direction:column;align-items:flex-start;gap:14px"><span>Converting to 720p (about 2.4 GB). It downloads by itself when ready.</span><b>DOWNLOADS</b></div>
+  </div></div>
+</body>
+</html>

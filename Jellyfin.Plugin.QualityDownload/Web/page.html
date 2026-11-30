@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads</title>
+<style>
+  :root { --bg:#101010; --card:#1c1c1c; --card2:#242424; --line:#2f2f2f; --text:#eee; --muted:#9a9a9a; --accent:#00a4dc; --bad:#e5534b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  header a { color:var(--muted); text-decoration:none; font-size:22px; line-height:1; padding:2px 6px; }
+  header h1 { font-size:18px; font-weight:600; margin:0; }
+  main { max-width:880px; margin:0 auto; padding:16px; }
+  h2 { font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:28px 0 10px; }
+  input[type=search] { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card2); color:var(--text); font:inherit; }
+  .results { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; margin-top:12px; }
+  .result { background:none; border:0; color:inherit; text-align:left; cursor:pointer; padding:0; font:inherit; }
+  .result img, .result .noimg { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:6px; background:var(--card); display:block; }
+  .result.ep img, .result.ep .noimg { aspect-ratio:16/9; }
+  .result span { display:block; font-size:13px; margin-top:6px; }
+  .result small { color:var(--muted); font-size:12px; }
+  .item { background:var(--card); border-radius:10px; padding:16px; display:flex; gap:16px; }
+  .item img { width:100px; border-radius:6px; align-self:flex-start; }
+  .item h3 { margin:0 0 4px; font-size:18px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .btn { display:inline-flex; flex-direction:column; align-items:flex-start; gap:1px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card2); color:var(--text); font:inherit; cursor:pointer; text-decoration:none; }
+  .btn:hover { border-color:var(--accent); }
+  .btn small { color:var(--muted); font-size:12px; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary small { color:#e6f6fc; }
+  .btn.slim { padding:6px 12px; flex-direction:row; align-items:center; font-size:14px; }
+  .btn[disabled] { opacity:.5; cursor:default; }
+  .job { background:var(--card); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .job .top { display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; }
+  .job .name { font-weight:600; }
+  .bar { height:6px; background:#333; border-radius:3px; overflow:hidden; margin:10px 0 6px; }
+  .bar i { display:block; height:100%; background:var(--accent); width:0; transition:width .6s; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .srts { margin-top:8px; font-size:13px; color:var(--muted); }
+  .srts a { color:var(--accent); margin-left:8px; }
+  .err { color:var(--bad); }
+  .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .empty { color:var(--muted); }
+  @media (max-width:520px) { .item img { width:80px; } }
+</style>
+</head>
+<body>
+<header><a id="back" href="#" title="Back to Jellyfin">&#8592;</a><h1>Downloads</h1></header>
+<main>
+  <div id="signin" hidden>
+    <p>Sign in to Jellyfin in this browser first, then come back to this page.</p>
+    <p><a class="btn primary slim" id="signinLink" href="#">Open Jellyfin</a></p>
+  </div>
+  <div id="app" hidden>
+    <section id="itemBox"></section>
+    <h2>Your downloads</h2>
+    <div id="jobs"><p class="empty">Nothing yet.</p></div>
+    <h2>Find a movie or episode</h2>
+    <input id="q" type="search" placeholder="Search your library" autocomplete="off">
+    <div class="results" id="results"></div>
+    <p class="note" id="footnote"></p>
+  </div>
+</main>
+<script>
+(() => {
+  const base = location.pathname.replace(/\/QualityDownload\/Page.*$/i, '');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const gb = (n) => !n ? '' : n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+  $('back').href = $('signinLink').href = base + '/web/';
+
+  let token = null, userId = null;
+  try {
+    const creds = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}');
+    const server = (creds.Servers || []).find(s => s.AccessToken && s.UserId);
+    if (server) { token = server.AccessToken; userId = server.UserId; }
+  } catch (e) { /* no saved login */ }
+  if (!token) { $('signin').hidden = false; return; }
+  $('app').hidden = false;
+
+  const api = async (path, opts = {}) => {
+    const r = await fetch(base + path, { ...opts, headers: { 'Authorization': `MediaBrowser Token="${token}"`, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+    if (r.status === 401) { $('app').hidden = true; $('signin').hidden = false; throw new Error('signed out'); }
+    const body = r.status === 204 ? null : await r.json().catch(() => null);
+    if (!r.ok) throw new Error((body && body.error) || `Request failed (${r.status})`);
+    return body;
+  };
+  const withKey = (path) => base + path + (path.includes('?') ? '&' : '?') + 'ApiKey=' + encodeURIComponent(token);
+  let settings = { keepHours: 48, separateSrt: false };
+
+  // ---- one item: pick a resolution --------------------------------------------------------------------------
+  let currentId = new URLSearchParams(location.search).get('id');
+  async function showItem(id) {
+    currentId = id;
+    const box = $('itemBox');
+    if (!id) { box.innerHTML = ''; return; }
+    history.replaceState(null, '', location.pathname + '?id=' + id);
+    box.innerHTML = '<p class="meta">Loading…</p>';
+    try {
+      const o = await api(`/QualityDownload/Options/${id}`);
+      let choices = '';
+      if (!o.canDownload) {
+        choices = '<p class="err">Your account isn\'t allowed to download. Ask the server admin.</p>';
+      } else {
+        choices = `<a class="btn" href="${withKey(`/Items/${id}/Download`)}">Original<small>${gb(o.originalBytes) || 'full quality'}</small></a>`;
+        for (const q of o.qualities || []) {
+          const j = q.job;
+          const sub = !j || j.state === 'failed' ? `about ${gb(q.estimatedBytes)}` : j.state === 'ready' ? `ready · ${gb(j.sizeBytes)}` : 'converting…';
+          choices += `<button class="btn primary" data-h="${q.height}">${esc(q.label)}<small>${esc(sub)}</small></button>`;
+        }
+        if (!o.qualities) choices += '<p class="note">Your account isn\'t allowed to convert video, so only the original is offered.</p>';
+        else if (!o.qualities.length) choices += '<p class="note">This video is already small, so there is only the original.</p>';
+      }
+      const src = o.sourceHeight ? `original ${o.sourceWidth}×${o.sourceHeight}` : '';
+      box.innerHTML = `<div class="item"><img src="${base}/Items/${id}/Images/Primary?maxHeight=300" alt="" onerror="this.remove()">
+        <div><h3>${esc(o.name)}</h3><div class="meta">${src}</div><div class="choices">${choices}</div></div></div>`;
+      box.querySelectorAll('button[data-h]').forEach(b => b.onclick = () => start(id, +b.dataset.h, b));
+    } catch (e) {
+      box.innerHTML = `<p class="err">${esc(e.message)}</p>`;
+    }
+  }
+
+  async function start(id, height, button) {
+    button.disabled = true;
+    try {
+      const job = await api('/QualityDownload/Jobs', { method: 'POST', body: JSON.stringify({ itemId: id, height }) });
+      await refreshJobs();
+      if (job.state === 'ready') location.href = withKey(`/QualityDownload/Jobs/${job.key}/File`);
+      else $('jobs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      alert(e.message);
+    }
+    button.disabled = false;
+  }
+
+  // ---- jobs -----------------------------------------------------------------------------------------------
+  const seen = {};
+  function eta(j) {
+    const now = Date.now(), s = seen[j.key];
+    if (!s || j.percent < s.p) { seen[j.key] = { t: now, p: j.percent }; return ''; }
+    const rate = (j.percent - s.p) / ((now - s.t) / 60000);
+    if (rate <= 0 || now - s.t < 20000) return '';
+    const left = Math.round((100 - j.percent) / rate);
+    return left < 1 ? ' · almost done' : ` · about ${left} min left`;
+  }
+  let timer = null;
+  async function refreshJobs() {
+    clearTimeout(timer);
+    let jobs = [];
+    try { jobs = await api('/QualityDownload/Jobs'); } catch (e) { timer = setTimeout(refreshJobs, 15000); return; }
+    const el = $('jobs');
+    if (!jobs.length) {
+      el.innerHTML = '<p class="empty">Nothing yet. Open a movie or episode, then ⋮ → Download, and pick a size.</p>';
+    } else {
+      el.innerHTML = jobs.map(j => {
+        let status, actions, extra = '';
+        if (j.state === 'ready') {
+          const left = j.expiresUtc ? Math.max(0, Math.round((new Date(j.expiresUtc) - Date.now()) / 3.6e6)) : null;
+          status = `${gb(j.sizeBytes)}${left !== null ? ` · kept ${left < 1 ? 'less than an hour' : left + ' more hours'}` : ''}`;
+          actions = `<a class="btn primary slim" href="${withKey(`/QualityDownload/Jobs/${j.key}/File`)}">Download</a>
+                     <button class="btn slim" data-del="${j.key}">Delete</button>`;
+          if (settings.separateSrt && j.textTracks && j.textTracks.length) {
+            extra = `<div class="srts">Subtitle files:${j.textTracks.map(t =>
+              `<a href="${withKey(`/QualityDownload/Items/${j.itemId}/Subtitles/${t.Id ?? t.id}?job=${j.key}`)}">${esc(t.Label ?? t.label)}</a>`).join('')}</div>`;
+          }
+        } else if (j.state === 'failed') {
+          status = `<span class="err">Failed: ${esc(j.error)}</span>`;
+          actions = `<button class="btn slim" data-del="${j.key}">Remove</button>`;
+        } else {
+          status = j.state === 'queued' ? `Waiting for another conversion to finish (${j.queuePosition} in line)`
+            : j.state === 'finishing' ? 'Finishing up…'
+            : `Converting · ${j.percent.toFixed(0)}%${eta(j)}`;
+          actions = `<button class="btn slim" data-del="${j.key}">Cancel</button>`;
+        }
+        const bar = j.state === 'ready' || j.state === 'failed' ? '' : `<div class="bar"><i style="width:${j.percent}%"></i></div>`;
+        return `<div class="job"><div class="top"><div><div class="name">${esc(j.name)}</div><div class="meta">${j.height}p</div></div>
+                <div class="actions">${actions}</div></div>${bar}<div class="meta">${status}</div>${extra}</div>`;
+      }).join('');
+      el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try { await api(`/QualityDownload/Jobs/${b.dataset.del}`, { method: 'DELETE' }); } catch (e) { alert(e.message); }
+        refreshJobs(); if (currentId) showItem(currentId);
+      });
+    }
+    const active = jobs.some(j => j.state !== 'ready' && j.state !== 'failed');
+    timer = setTimeout(refreshJobs, active ? 3000 : 20000);
+  }
+
+  // ---- search ---------------------------------------------------------------------------------------------
+  let searchTimer = null;
+  $('q').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      const term = $('q').value.trim();
+      const out = $('results');
+      if (term.length < 2) { out.innerHTML = ''; return; }
+      try {
+        const r = await api(`/Items?userId=${userId}&searchTerm=${encodeURIComponent(term)}&IncludeItemTypes=Movie,Episode&Recursive=true&Limit=30&Fields=ProductionYear`);
+        out.innerHTML = r.Items.length ? r.Items.map(i => {
+          const ep = i.Type === 'Episode';
+          const img = `${base}/Items/${i.Id}/Images/Primary?${ep ? 'maxWidth=300' : 'maxHeight=300'}`;
+          const sub = ep ? `${i.SeriesName} · S${i.ParentIndexNumber}E${i.IndexNumber}` : (i.ProductionYear || '');
+          return `<button class="result${ep ? ' ep' : ''}" data-id="${i.Id}"><img src="${img}" alt="" loading="lazy" onerror="this.outerHTML='<div class=noimg></div>'"><span>${esc(i.Name)}</span><small>${esc(sub)}</small></button>`;
+        }).join('') : '<p class="empty">No movies or episodes match.</p>';
+        out.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { showItem(b.dataset.id); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    }, 300);
+  });
+
+  (async () => {
+    try { settings = await api('/QualityDownload/Settings'); } catch (e) { /* defaults */ }
+    $('footnote').textContent = `Smaller copies are converted on the server first (a 2-hour 4K movie takes roughly 40 minutes at 720p), then the Download button appears. Finished files are kept for ${settings.keepHours} hours.`;
+    showItem(currentId);
+    refreshJobs();
+  })();
+})();
+</script>
+</body>
+</html>

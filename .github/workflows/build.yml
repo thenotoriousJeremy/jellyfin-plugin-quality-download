@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build Jellyfin.Plugin.QualityDownload/Jellyfin.Plugin.QualityDownload.csproj -c Release -o out
+
+      - name: Check the web scripts
+        run: |
+          node --check Jellyfin.Plugin.QualityDownload/Web/inject.js
+          for f in page config; do
+            python3 -c "import re,sys; s=open(sys.argv[1],encoding='utf-8').read(); print('\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', s, re.S)))" \
+              Jellyfin.Plugin.QualityDownload/Web/$f.html > /tmp/$f.js
+            node --check /tmp/$f.js
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jellyfin.Plugin.QualityDownload
+          path: out/Jellyfin.Plugin.QualityDownload.dll

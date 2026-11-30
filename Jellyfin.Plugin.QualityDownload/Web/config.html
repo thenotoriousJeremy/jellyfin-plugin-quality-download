@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Quality Download</title>
+</head>
+<body>
+<div id="QualityDownloadConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="QualityDownloadConfigForm">
+                <div class="sectionTitleContainer flex align-items-center">
+                    <h2 class="sectionTitle">Quality Download</h2>
+                </div>
+                <p>Lets people download movies and episodes at a lower quality, with subtitles inside the file. Jellyfin does the conversion with its normal transcoding settings.
+                   Users also need <b>Allow media downloading</b> and <b>Allow video playback that requires transcoding</b>. <a is="emby-linkbutton" class="button-link" href="/QualityDownload/Page" target="_blank">Open the Downloads page</a></p>
+
+                <h3 class="sectionTitle">Languages</h3>
+                <div class="selectContainer">
+                    <select is="emby-select" id="PreferredAudioLanguage" label="Audio language" class="qdLang">
+                        <option value="">The video's default track</option>
+                    </select>
+                    <div class="fieldDescription">Picked when a video has several audio tracks and has this one.</div>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="PreferredSubtitleLanguage" label="Subtitle language" class="qdLang">
+                        <option value="">None in particular</option>
+                    </select>
+                    <div class="fieldDescription">Put first in the file, so players treat it as the main subtitle track.</div>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="SubtitleLanguages" label="Subtitles inside the file by default">
+                        <option value="preferred">Only the subtitle language above</option>
+                        <option value="all">Every language</option>
+                    </select>
+                    <div class="fieldDescription">People can tick other languages on the download page.</div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label><input is="emby-checkbox" type="checkbox" id="UsePersonalLanguages"><span>Use each person's own language settings when they've set them</span></label>
+                    <div class="fieldDescription checkboxFieldDescription">Their Preferred audio language (Settings → Playback) and Preferred subtitle language (Settings → Subtitles) in Jellyfin.</div>
+                </div>
+
+                <h3 class="sectionTitle">How smaller copies are made</h3>
+                <p class="fieldDescription">People only pick the resolution (in the ⋮ menu → Download on a movie or episode). Everything else comes from here.</p>
+                <div class="selectContainer">
+                    <select is="emby-select" id="DefaultSize" label="File size">
+                        <option value="small">Smaller file (0.6× bitrate)</option><option value="balanced">Balanced</option><option value="high">Better picture (1.6× bitrate)</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="DefaultAudio" label="Sound">
+                        <option value="stereo">Stereo</option><option value="surround">Surround 5.1</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="DefaultContainer" label="File type">
+                        <option value="mp4">MP4 (plays on phones and everything else)</option><option value="mkv">MKV (keeps picture-based subtitles; needs VLC or similar)</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="DefaultCodec" label="Video format">
+                        <option value="h264">H.264 (plays on everything)</option><option value="hevc">HEVC (smaller; needs "Allow encoding in HEVC format" under Playback → Transcoding)</option>
+                    </select>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label><input is="emby-checkbox" type="checkbox" id="DefaultEmbedSubtitles"><span>Put subtitles inside the video</span></label>
+                    <div class="fieldDescription checkboxFieldDescription">Phones only show subtitles that are inside the file.</div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label><input is="emby-checkbox" type="checkbox" id="DefaultSeparateSrt"><span>Offer separate .srt subtitle files on the Downloads page</span></label>
+                    <div class="fieldDescription checkboxFieldDescription">For players like VLC. Phones' built-in players ignore them.</div>
+                </div>
+
+                <h3 class="sectionTitle">Qualities offered</h3>
+                <p class="fieldDescription">Video bitrate at "Balanced", in Mbps. A quality is only offered when the original is bigger than it.</p>
+                <div id="qualities"></div>
+
+                <h3 class="sectionTitle">Web app</h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label><input is="emby-checkbox" type="checkbox" id="ReplaceDownloadButton"><span>Put the sizes under Download in the ⋮ menu</span></label>
+                    <div class="fieldDescription checkboxFieldDescription">On: the ⋮ menu's Download opens a list of sizes (Original, 1080p, 720p, 480p). Off: Download is left as it is and a separate "Download smaller" entry is added.</div>
+                </div>
+
+                <h3 class="sectionTitle">Storage and load</h3>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="KeepHours" min="1" max="720" label="Keep finished files for (hours)">
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="MaxCacheGb" min="0" max="10000" label="Storage limit for finished files (GB, 0 = no limit)">
+                    <div class="fieldDescription">The oldest files are deleted first. Files live in Jellyfin's cache folder, under quality-download.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="MaxConcurrent" min="1" max="8" label="Conversions at the same time">
+                    <div class="fieldDescription">Others wait in line. Takes effect after Jellyfin restarts.</div>
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="number" id="LocalPort" min="1" max="65535" label="Jellyfin's port inside the container">
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '6b0f1f2e-5c2a-4d0e-9a51-3d7f0c9b8e21';
+            var page = document.querySelector('#QualityDownloadConfigPage');
+            var form = page.querySelector('#QualityDownloadConfigForm');
+            var qualities = [['1080', '1080p'], ['720', '720p'], ['480', '480p'], ['360', '360p']];
+            page.querySelector('#qualities').innerHTML = qualities.map(function (q) {
+                return '<div style="display:flex;gap:1em;align-items:center;flex-wrap:wrap">' +
+                    '<div class="checkboxContainer" style="min-width:8em"><label><input is="emby-checkbox" type="checkbox" id="Enable' + q[0] + '"><span>' + q[1] + '</span></label></div>' +
+                    '<div class="inputContainer" style="flex:1;min-width:10em"><input is="emby-input" type="number" step="0.1" min="0.2" max="60" id="Mbps' + q[0] + '" label="' + q[1] + ' video Mbps"></div></div>';
+            }).join('');
+            var languages = [['eng', 'English'], ['spa', 'Spanish'], ['fra', 'French'], ['deu', 'German'], ['ita', 'Italian'], ['por', 'Portuguese'],
+                ['jpn', 'Japanese'], ['kor', 'Korean'], ['zho', 'Chinese'], ['rus', 'Russian'], ['ara', 'Arabic'], ['hin', 'Hindi'], ['nld', 'Dutch'],
+                ['swe', 'Swedish'], ['nor', 'Norwegian'], ['dan', 'Danish'], ['fin', 'Finnish'], ['pol', 'Polish'], ['tur', 'Turkish'], ['ell', 'Greek'],
+                ['heb', 'Hebrew'], ['tha', 'Thai'], ['vie', 'Vietnamese'], ['ind', 'Indonesian'], ['tgl', 'Tagalog'], ['ukr', 'Ukrainian'], ['ces', 'Czech'], ['hun', 'Hungarian']];
+            page.querySelectorAll('.qdLang').forEach(function (sel) {
+                languages.forEach(function (l) { var o = document.createElement('option'); o.value = l[0]; o.textContent = l[1]; sel.appendChild(o); });
+            });
+            var checks = ['DefaultEmbedSubtitles', 'DefaultSeparateSrt', 'ReplaceDownloadButton', 'UsePersonalLanguages']
+                .concat(qualities.map(function (q) { return 'Enable' + q[0]; }));
+            var numbers = ['KeepHours', 'MaxCacheGb', 'MaxConcurrent', 'LocalPort']
+                .concat(qualities.map(function (q) { return 'Mbps' + q[0]; }));
+            var texts = ['DefaultSize', 'DefaultAudio', 'DefaultContainer', 'DefaultCodec', 'PreferredAudioLanguage', 'PreferredSubtitleLanguage', 'SubtitleLanguages'];
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    checks.forEach(function (k) { page.querySelector('#' + k).checked = !!config[k]; });
+                    numbers.concat(texts).forEach(function (k) { page.querySelector('#' + k).value = config[k]; });
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    checks.forEach(function (k) { config[k] = page.querySelector('#' + k).checked; });
+                    numbers.forEach(function (k) { config[k] = parseFloat(page.querySelector('#' + k).value); });
+                    texts.forEach(function (k) { config[k] = page.querySelector('#' + k).value; });
+                    ['KeepHours', 'MaxCacheGb', 'MaxConcurrent', 'LocalPort'].forEach(function (k) { config[k] = Math.round(config[k]); });
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(Dashboard.processPluginConfigurationUpdateResult);
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

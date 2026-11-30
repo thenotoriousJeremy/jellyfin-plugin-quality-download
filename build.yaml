@@ -1,0 +1,19 @@
+---
+name: "Quality Download"
+guid: "6b0f1f2e-5c2a-4d0e-9a51-3d7f0c9b8e21"
+version: "1.5.0.0"
+targetAbi: "12.0.0.0"
+framework: "net10.0"
+owner: "thenotoriousJeremy"
+overview: "Download movies and episodes at 1080p, 720p or 480p, with subtitles."
+description: >
+  Adds sizes to the Download entry of a movie or episode's ⋮ menu: the original file, or a smaller
+  1080p, 720p or 480p copy. Jellyfin converts the copy with its own transcoding settings (hardware
+  acceleration, HDR tone mapping), puts the preferred-language subtitles inside the MP4, and offers
+  it for download. Admins choose bitrates, languages, file type, how long copies are kept and more.
+category: "General"
+artifacts:
+  - "Jellyfin.Plugin.QualityDownload.dll"
+changelog: >
+  First public release. Sizes in the ⋮ menu, preferred-language audio and subtitles,
+  a Downloads page, and a settings page.

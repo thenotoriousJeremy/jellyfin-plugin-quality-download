@@ -1,0 +1,68 @@
+name: Release
+
+# Push a tag like v1.5.0 to publish: builds the plugin, attaches the zip to a GitHub release, and adds the
+# version to manifest.json on main, which is the repository URL people add to Jellyfin.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from the tag
+        id: v
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          IFS=. read -r a b c d <<< "$tag"
+          echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=${a:-0}.${b:-0}.${c:-0}.${d:-0}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          git checkout "${{ steps.v.outputs.tag }}"
+          dotnet build Jellyfin.Plugin.QualityDownload/Jellyfin.Plugin.QualityDownload.csproj -c Release -o out \
+            -p:AssemblyVersion=${{ steps.v.outputs.version }} -p:FileVersion=${{ steps.v.outputs.version }}
+
+      - name: Package
+        id: pkg
+        run: |
+          zip="quality-download_${{ steps.v.outputs.version }}.zip"
+          mkdir pkg
+          cp out/Jellyfin.Plugin.QualityDownload.dll pkg/
+          python3 .github/scripts/meta.py "${{ steps.v.outputs.version }}" > pkg/meta.json
+          (cd pkg && zip -q "../$zip" ./*)
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "md5=$(md5sum "$zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        run: python3 .github/scripts/notes.py "${{ steps.v.outputs.version }}" > notes.md
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ steps.v.outputs.tag }}" "${{ steps.pkg.outputs.zip }}" --title "${{ steps.v.outputs.tag }}" --notes-file notes.md
+
+      - name: Add the version to manifest.json
+        run: |
+          git checkout main
+          python3 .github/scripts/manifest.py "${{ steps.v.outputs.version }}" \
+            "https://github.com/${{ github.repository }}/releases/download/${{ steps.v.outputs.tag }}/${{ steps.pkg.outputs.zip }}" \
+            "${{ steps.pkg.outputs.md5 }}" notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Add ${{ steps.v.outputs.version }} to manifest.json"
+          git push origin main
