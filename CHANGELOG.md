@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+- **Sizes in every ⋮ menu.** Download now gets its sizes when the menu is opened from a list too (an episode list, Continue Watching, Next Up, search), or by a long press or right click on a card, not only on a movie's or episode's own page. On phones that is where the menu is usually opened.
+- Each menu is tied to the item it was opened for, so it can never offer another video's sizes.
+
 ## 1.5.0
 
 First public release.

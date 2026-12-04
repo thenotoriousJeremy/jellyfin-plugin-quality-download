@@ -1,6 +1,6 @@
 // Quality Download, in the Jellyfin web app.
 //
-// On a movie or episode page, the ⋮ menu's "Download" gets an arrow. Hovering it (or tapping it on a phone) shows
+// On a movie or episode (its page, or a card or row in a list), the ⋮ menu's "Download" gets an arrow. Hovering it (or tapping it on a phone) shows
 // the resolutions: Original (Jellyfin's normal download), then 1080p / 720p / 480p with their sizes. Picking a
 // smaller one starts the conversion on the server; it downloads by itself when ready (while Jellyfin is open), and
 // it's also listed on the Downloads page. Everything else (audio, subtitles, file type) comes from the plugin
@@ -233,38 +233,60 @@
     fillResolutions(flyout, id, nativeDownload).then(place);
   }
 
-  // Remember which item a ⋮ menu belongs to; intercept its Download.
+  // Remember which item a ⋮ menu belongs to: the one on a movie or episode page, or one on a card or list row
+  // (episode lists, Continue Watching, search results; on a phone these are where menus are usually opened).
+  function remember(id, type) {
+    menuFor = { id, at: Date.now() };
+    if (type) types[id] = type; else typeOf(id);
+    loadSettings();
+    if (!options[id]) options[id] = call(`/QualityDownload/Options/${id}`).catch(() => { delete options[id]; return null; });
+  }
+  const CARD_MENU = '[data-action="menu"], .btnCardOptions, .listItemButton[data-action="menu"]';
+  const cardItem = (el) => {
+    const card = el.closest('.card[data-id], .listItem[data-id], [data-id][data-type]');
+    return card && /^[0-9a-f]{32}$/i.test(card.dataset.id) ? card : null;
+  };
+  // Long press on a phone, right click on a computer: Jellyfin opens the same menu.
+  document.addEventListener('contextmenu', (e) => {
+    const card = e.target.closest && cardItem(e.target);
+    if (card) remember(card.dataset.id, card.dataset.type);
+  }, true);
+
+  // Intercept the menu's Download.
   document.addEventListener('click', (e) => {
-    const more = e.target.closest && e.target.closest('.itemDetailPage .btnMoreCommands');
-    if (more) {
+    if (!e.target.closest) return;
+    if (e.target.closest('.itemDetailPage .btnMoreCommands')) {
       const id = detailsId();
-      menuFor = id ? { id, at: Date.now() } : null;
-      if (id) {
-        typeOf(id);
-        loadSettings();
-        options[id] = call(`/QualityDownload/Options/${id}`).catch(() => { delete options[id]; return null; });
-      }
+      if (id) remember(id); else menuFor = null;
       return;
     }
-    const entry = e.target.closest && e.target.closest('.actionSheet .actionSheetMenuItem[data-id="download"]');
+    const button = e.target.closest(CARD_MENU);
+    if (button && !button.closest('.actionSheet')) {
+      const card = cardItem(button);
+      if (card) remember(card.dataset.id, card.dataset.type); else menuFor = null;
+      return;
+    }
+    const entry = e.target.closest('.actionSheet .actionSheetMenuItem[data-id="download"]');
     if (!entry) return;
     if (entry.dataset.qdBypass) { delete entry.dataset.qdBypass; return; } // "Original": Jellyfin's own download
-    if (ours() && (settings || {}).replaceDownloadButton !== false) {
+    const sheet = entry.closest('.actionSheet');
+    if (ours(sheet) && (settings || {}).replaceDownloadButton !== false) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (canHover.matches) openFlyout(entry, menuFor.id, entry);
-      else showResolutions(entry.closest('.actionSheet'), menuFor.id, entry);
+      else showResolutions(sheet, menuFor.id, entry);
     }
   }, true);
 
-  const ours = () => menuFor && Date.now() - menuFor.at < 300000 && menuFor.id === detailsId() && VIDEO.includes(types[menuFor.id]);
+  // A menu is ours only if it opened right after we saw which item it is for, so it can never offer another video's sizes.
+  const ours = (sheet) => menuFor && sheet && sheet.dataset.qdFor === menuFor.id && VIDEO.includes(types[menuFor.id]);
 
   // Hover: open the flyout on the Download entry (or "Download smaller"), close it when moving to another entry.
   document.addEventListener('mouseover', (e) => {
     if (!canHover.matches || !e.target.closest) return;
     const item = e.target.closest('.actionSheet.opened .actionSheetMenuItem');
     if (!item) return;
-    const isOurs = ours();
+    const isOurs = ours(item.closest('.actionSheet'));
     const replace = (settings || {}).replaceDownloadButton !== false;
     if (isOurs && replace && item.dataset.id === 'download') openFlyout(item, menuFor.id, item);
     else if (isOurs && !replace && item.dataset.id === 'qd-download') openFlyout(item, menuFor.id, null);
@@ -277,10 +299,18 @@
 
 
   // While the menu is open: give Download an arrow (or add "Download smaller" next to it).
-  new MutationObserver(() => {
-    if (flyout && !document.querySelector('.actionSheet.opened')) closeFlyout();
+  function mark(tries = 0) {
+    const open = document.querySelector('.actionSheet.opened');
+    if (flyout && !open) closeFlyout();
+    // tie a newly opened menu to the item clicked a moment before
+    if (open && !open.dataset.qdFor) open.dataset.qdFor = menuFor && Date.now() - menuFor.at < 4000 ? menuFor.id : 'none';
     const entry = document.querySelector('.actionSheet.opened .actionSheetMenuItem[data-id="download"]');
-    if (!entry || entry.dataset.qd || !menuFor || menuFor.id !== detailsId() || !VIDEO.includes(types[menuFor.id])) return;
+    if (!entry || entry.dataset.qd || !menuFor || open.dataset.qdFor !== menuFor.id) return;
+    if (!VIDEO.includes(types[menuFor.id])) {
+      // the item's type is still being looked up (cards without it): look again shortly
+      if (types[menuFor.id] == null && tries < 20) setTimeout(() => mark(tries + 1), 150);
+      return;
+    }
     entry.dataset.qd = '1';
     const arrow = '<span class="material-icons chevron_right" aria-hidden="true" style="margin-left:auto;opacity:.7"></span>';
     if ((settings || {}).replaceDownloadButton !== false) {
@@ -296,7 +326,8 @@
       extra.insertAdjacentHTML('beforeend', arrow);
       entry.after(extra);
     }
-  }).observe(document.body, { childList: true, subtree: true });
+  }
+  new MutationObserver(() => mark()).observe(document.body, { childList: true, subtree: true });
 
   // Older Jellyfin layouts show a download button on the page instead of the menu entry: send it to the list page.
   setInterval(async () => {
